@@ -33,7 +33,7 @@ const VALIDADORES = {
 
 const VALORES_INICIALES = { nombre: '', email: '', telefono: '', motivo: '', mensaje: '' };
 
-function FormularioContacto({ onEnviar }) {
+function FormularioContacto({ onEnviar, cargando = false }) {
   const [valores, setValores] = useState(VALORES_INICIALES);
   const [errores, setErrores] = useState({});
 
@@ -128,7 +128,7 @@ function FormularioContacto({ onEnviar }) {
         error={errores.mensaje}
       />
 
-      <Boton texto="Enviar consulta" tipo="submit" />
+      <Boton texto="Enviar consulta" tipo="submit" cargando={cargando} />
     </Form>
   );
 }

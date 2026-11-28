@@ -1,11 +1,25 @@
 // Suite de la página Contacto (formulario + confirmación).
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Contacto from './Contacto';
 import { conProveedores } from '../test/helpers';
 
+vi.mock('../services/api', async () => {
+  const actual = await vi.importActual('../services/api');
+  return {
+    ...actual,
+    api: { post: vi.fn(), get: vi.fn() },
+  };
+});
+
+import { api } from '../services/api';
+
 describe('Contacto', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('muestra el título, el formulario y los datos de contacto', () => {
     conProveedores(<Contacto />);
     expect(screen.getByRole('heading', { name: 'Escríbenos' })).toBeInTheDocument();
@@ -26,6 +40,12 @@ describe('Contacto', () => {
   });
 
   it('muestra la confirmación personalizada con los datos enviados', async () => {
+    api.post.mockResolvedValue({
+      data: {
+        mensaje: 'Gracias, María Rojas. Recibimos tu consulta sobre "Disponibilidad de un producto".',
+        contacto: { id: 1 },
+      },
+    });
     const usuario = userEvent.setup();
     conProveedores(<Contacto />);
 
@@ -39,8 +59,10 @@ describe('Contacto', () => {
     );
     await usuario.click(screen.getByRole('button', { name: 'Enviar consulta' }));
 
-    expect(
-      screen.getByText(/Gracias, María Rojas\. Recibimos tu consulta sobre "Disponibilidad de un producto"/)
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Gracias, María Rojas\. Recibimos tu consulta sobre "Disponibilidad de un producto"/)
+      ).toBeInTheDocument();
+    });
   });
 });

@@ -194,7 +194,7 @@ El frontend consume la API REST de Sonido Vivo mediante src/services/.
 - API base: VITE_API_URL (por defecto http://localhost:3000/api; en despliegue se usa /api).
 - Autenticacion: JWT Bearer en Authorization.
 - Sesion persistente en localStorage (sonidovivo_sesion y sonidovivo_token).
-- Flujos integrados: login, registro, catalogo, checkout/pedidos, mis pedidos, detalle y administracion.
+- Flujos integrados: login, registro, catalogo, contacto, checkout/pedidos, mis pedidos, detalle y administracion.
 - Despliegue: build estatico servido por nginx en http://52.205.148.200, con proxy /api al backend Node en 127.0.0.1:3000.
 
 ## Integracion con Axios y DTO
