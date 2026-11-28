@@ -6,6 +6,16 @@ import Catalogo from './Catalogo';
 import { PRODUCTOS } from '../data/productos';
 import { conProveedores, CLAVE_CARRITO } from '../test/helpers';
 
+vi.mock('../services/api', async () => {
+  const actual = await vi.importActual('../services/api');
+  return {
+    ...actual,
+    api: { get: vi.fn(), post: vi.fn() },
+  };
+});
+
+import { api } from '../services/api';
+
 const API_PRODUCTOS = {
   productos: PRODUCTOS.map((producto, indice) => ({
     id: indice + 1,
@@ -22,18 +32,11 @@ const API_PRODUCTOS = {
 };
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      text: async () => JSON.stringify(API_PRODUCTOS),
-    }))
-  );
+  api.get.mockResolvedValue({ data: API_PRODUCTOS });
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 const GUITARRAS = PRODUCTOS.filter((p) => p.categoria === 'Guitarras Acústicas').length;

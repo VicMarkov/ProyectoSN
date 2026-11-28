@@ -9,9 +9,10 @@ import { useTituloPagina } from '../hooks/useTituloPagina';
 function Registro() {
   useTituloPagina('Registro');
   const navigate = useNavigate();
-  const { registrar, iniciarSesion } = useSesion();
+  const { registrar } = useSesion();
   const [valores, setValores] = useState({ nombre: '', email: '', password: '', telefono: '' });
   const [error, setError] = useState('');
+  const [mensaje, setMensaje] = useState('');
   const [cargando, setCargando] = useState(false);
 
   async function manejarEnvio(evento) {
@@ -20,8 +21,12 @@ function Registro() {
     setCargando(true);
     try {
       await registrar(valores);
-      await iniciarSesion(valores.email, valores.password);
-      navigate('/');
+      const email = valores.email;
+      setMensaje('Cuenta creada correctamente. Inicia sesión con tu nueva cuenta.');
+      setValores({ nombre: '', email: '', password: '', telefono: '' });
+      setTimeout(() => {
+        window.location.assign(`/login?registro=ok&email=${encodeURIComponent(email)}`);
+      }, 900);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No fue posible crear la cuenta.');
     } finally {
@@ -35,6 +40,7 @@ function Registro() {
         <Container style={{ maxWidth: 560 }}>
           <h1>Crear cuenta</h1>
           {error && <Alert variant="danger">{error}</Alert>}
+          {mensaje && <Alert variant="success">{mensaje}</Alert>}
           <Form onSubmit={manejarEnvio}>
             <Form.Group className="mb-3">
               <Form.Label>Nombre completo</Form.Label>

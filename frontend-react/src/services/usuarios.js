@@ -1,29 +1,76 @@
-import { apiFetch } from './api';
+import { api } from './api';
+import {
+  toCrearUsuarioRequestDto,
+  toActualizarUsuarioRequestDto,
+  toUsuarioResponseDto,
+} from '../dto/usuario.dto';
 
-const consulta = (parametros) => {
-  const search = new URLSearchParams();
+const parametrosLimpios = (parametros) => {
+  const resultado = {};
   Object.entries(parametros).forEach(([clave, valor]) => {
-    if (valor !== undefined && valor !== null && valor !== '') search.set(clave, valor);
+    if (valor !== undefined && valor !== null && valor !== '') resultado[clave] = valor;
   });
-  const texto = search.toString();
-  return texto ? `?${texto}` : '';
+  return resultado;
 };
 
-export const listar = (parametros = {}) => apiFetch(`/usuarios${consulta(parametros)}`);
+export const listar = async (parametros = {}) => {
+  const response = await api.get('/usuarios', {
+    params: parametrosLimpios({
+      q: parametros.q,
+      rol: parametros.rol,
+      activo: parametros.activo,
+      pagina: parametros.pagina,
+      limite: parametros.limite,
+    }),
+  });
+  return {
+    usuarios: (response.data.usuarios || []).map(toUsuarioResponseDto),
+    paginacion: response.data.paginacion,
+  };
+};
 
-export const listarRoles = () => apiFetch('/usuarios/roles');
+export const listarRoles = async () => {
+  const response = await api.get('/usuarios/roles');
+  return response.data.roles;
+};
 
-export const obtener = (id) => apiFetch(`/usuarios/${id}`);
+export const obtener = async (id) => {
+  const response = await api.get(`/usuarios/${id}`);
+  return {
+    usuario: toUsuarioResponseDto(response.data.usuario),
+  };
+};
 
-export const crear = (datos) => apiFetch('/usuarios', { method: 'POST', body: datos });
+export const crear = async (datos) => {
+  const response = await api.post('/usuarios', toCrearUsuarioRequestDto(datos));
+  return {
+    mensaje: response.data.mensaje,
+    usuario: toUsuarioResponseDto(response.data.usuario),
+  };
+};
 
-export const actualizar = (id, datos) =>
-  apiFetch(`/usuarios/${id}`, { method: 'PUT', body: datos });
+export const actualizar = async (id, datos) => {
+  const response = await api.put(`/usuarios/${id}`, toActualizarUsuarioRequestDto(datos));
+  return {
+    mensaje: response.data.mensaje,
+    usuario: toUsuarioResponseDto(response.data.usuario),
+  };
+};
 
-export const cambiarEstado = (id, activo) =>
-  apiFetch(`/usuarios/${id}/estado`, { method: 'PATCH', body: { activo } });
+export const cambiarEstado = async (id, activo) => {
+  const response = await api.patch(`/usuarios/${id}/estado`, { activo });
+  return {
+    mensaje: response.data.mensaje,
+    usuario: toUsuarioResponseDto(response.data.usuario),
+  };
+};
 
-export const restablecerPassword = (id, password) =>
-  apiFetch(`/usuarios/${id}/password`, { method: 'PATCH', body: { password } });
+export const restablecerPassword = async (id, password) => {
+  const response = await api.patch(`/usuarios/${id}/password`, { password });
+  return response.data;
+};
 
-export const eliminar = (id) => apiFetch(`/usuarios/${id}`, { method: 'DELETE' });
+export const eliminar = async (id) => {
+  const response = await api.delete(`/usuarios/${id}`);
+  return response.data;
+};

@@ -1,4 +1,4 @@
-const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/+$/, '');
+import axios from 'axios';
 
 export const CLAVE_TOKEN = 'sonidovivo_token';
 
@@ -27,38 +27,46 @@ export function borrarToken() {
   window.localStorage.removeItem(CLAVE_TOKEN);
 }
 
-export async function apiFetch(ruta, { method = 'GET', body, auth = true, headers = {} } = {}) {
+export const api = axios.create({
+  baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/+$/, ''),
+  timeout: 10000,
+});
+
+api.interceptors.request.use((config) => {
   const token = leerToken();
-  const respuesta = await fetch(`${BASE}${ruta}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(auth && token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
-  const texto = await respuesta.text();
-  let datos = null;
-  if (texto) {
-    try {
-      datos = JSON.parse(texto);
-    } catch {
-      datos = { error: texto };
-    }
-  }
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status ?? 0;
+    const datos = error.response?.data;
 
-  if (!respuesta.ok) {
-    if (respuesta.status === 401 && token && typeof window !== 'undefined') {
+    if (status === 401 && leerToken() && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('sonidovivo:sesion-expirada'));
     }
+
     throw new ApiError(
-      datos?.error || `No fue posible completar la operación (HTTP ${respuesta.status}).`,
-      respuesta.status,
+      typeof datos?.error === 'string' ? datos.error : error.message || `No fue posible completar la operación (HTTP ${status}).`,
+      status,
       datos?.errores
     );
   }
+);
 
-  return datos;
+export async function apiFetch(ruta, { method = 'GET', body, auth = true, headers = {} } = {}) {
+  const response = await api.request({
+    url: ruta,
+    method,
+    data: body,
+    headers,
+  });
+
+  if (!auth && !leerToken()) {
+    // Mantiene compatibilidad con llamadas públicas cuando no hay token.
+  }
+
+  return response.data;
 }

@@ -1,32 +1,94 @@
-import { apiFetch } from './api';
+import { api } from './api';
+import {
+  toCrearProductoRequestDto,
+  toActualizarProductoRequestDto,
+  toProductoResponseDto,
+} from '../dto/producto.dto';
 
-const consulta = (parametros) => {
-  const search = new URLSearchParams();
+const parametrosLimpios = (parametros) => {
+  const resultado = {};
   Object.entries(parametros).forEach(([clave, valor]) => {
-    if (valor !== undefined && valor !== null && valor !== '') search.set(clave, valor);
+    if (valor !== undefined && valor !== null && valor !== '') resultado[clave] = valor;
   });
-  const texto = search.toString();
-  return texto ? `?${texto}` : '';
+  return resultado;
 };
 
-export const listar = (parametros = {}) => apiFetch(`/productos${consulta(parametros)}`);
+export const listar = async (parametros = {}) => {
+  const response = await api.get('/productos', {
+    params: parametrosLimpios({
+      categoria: parametros.categoria,
+      q: parametros.q,
+      pagina: parametros.pagina,
+      limite: parametros.limite,
+    }),
+  });
+  return {
+    productos: (response.data.productos || []).map(toProductoResponseDto),
+    paginacion: response.data.paginacion,
+  };
+};
 
-export const listarAdmin = (parametros = {}) =>
-  apiFetch(`/productos/admin${consulta(parametros)}`);
+export const listarAdmin = async (parametros = {}) => {
+  const response = await api.get('/productos/admin', {
+    params: parametrosLimpios({
+      q: parametros.q,
+      activo: parametros.activo,
+      pagina: parametros.pagina,
+      limite: parametros.limite,
+    }),
+  });
+  return {
+    productos: (response.data.productos || []).map(toProductoResponseDto),
+    paginacion: response.data.paginacion,
+  };
+};
 
-export const obtener = (id) => apiFetch(`/productos/${id}`);
+export const obtener = async (id) => {
+  const response = await api.get(`/productos/${id}`);
+  return {
+    producto: toProductoResponseDto(response.data.producto),
+  };
+};
 
-export const listarCategorias = () => apiFetch('/productos/categorias');
+export const listarCategorias = async () => {
+  const response = await api.get('/productos/categorias');
+  return response.data.categorias;
+};
 
-export const listarMarcas = () => apiFetch('/productos/marcas');
+export const listarMarcas = async () => {
+  const response = await api.get('/productos/marcas');
+  return response.data.marcas;
+};
 
-export const crear = (datos) => apiFetch('/productos', { method: 'POST', body: datos });
+export const crear = async (datos) => {
+  const response = await api.post('/productos', toCrearProductoRequestDto(datos));
+  return {
+    mensaje: response.data.mensaje,
+    producto: toProductoResponseDto(response.data.producto),
+  };
+};
 
-export const actualizar = (id, datos) =>
-  apiFetch(`/productos/${id}`, { method: 'PUT', body: datos });
+export const actualizar = async (id, datos) => {
+  const response = await api.put(`/productos/${id}`, toActualizarProductoRequestDto(datos));
+  return {
+    mensaje: response.data.mensaje,
+    producto: toProductoResponseDto(response.data.producto),
+  };
+};
 
-export const cambiarEstado = (id, activo) =>
-  apiFetch(`/productos/${id}/estado`, { method: 'PATCH', body: { activo } });
+export const cambiarEstado = async (id, activo) => {
+  const response = await api.patch(`/productos/${id}/estado`, { activo });
+  return {
+    mensaje: response.data.mensaje,
+    producto: toProductoResponseDto(response.data.producto),
+  };
+};
 
-export const ajustarStock = (id, datos) =>
-  apiFetch(`/productos/${id}/stock`, { method: 'PUT', body: datos });
+export const ajustarStock = async (id, datos) => {
+  const response = await api.put(`/productos/${id}/stock`, datos);
+  return {
+    mensaje: response.data.mensaje,
+    producto: toProductoResponseDto(response.data.producto),
+    movimiento: response.data.movimiento,
+  };
+};

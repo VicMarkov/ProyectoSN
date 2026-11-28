@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import LayoutAutenticacion from '../components/templates/LayoutAutenticacion';
 import FormularioLogin from '../components/organisms/FormularioLogin';
@@ -30,7 +30,18 @@ function Login() {
   const [valores, setValores] = useState({ email: '', password: '', recordar: false });
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState('');
+  const [mensajeExito, setMensajeExito] = useState('');
   const [cargando, setCargando] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('registro') === 'ok') {
+      const email = params.get('email') || '';
+      setValores((anteriores) => ({ ...anteriores, email }));
+      setMensajeExito('Cuenta creada correctamente. Inicia sesión con tu nueva cuenta.');
+      window.history.replaceState({}, '', '/login');
+    }
+  }, []);
 
   function validarCampo(campo, valor) {
     if (campo === 'email') return validarEmail(valor);
@@ -85,10 +96,12 @@ function Login() {
         valores={valores}
         errores={errores}
         errorGeneral={errorGeneral}
+        mensajeExito={mensajeExito}
         cargando={cargando}
         onChange={manejarCambio}
         onBlur={manejarBlur}
         onSubmit={manejarEnvio}
+        onRegistro={() => navigate('/registro')}
       />
     </LayoutAutenticacion>
   );

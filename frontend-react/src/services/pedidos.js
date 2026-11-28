@@ -1,19 +1,50 @@
-import { apiFetch } from './api';
+import { api } from './api';
+import {
+  toCrearPedidoRequestDto,
+  toPedidoResponseDto,
+} from '../dto/pedido.dto';
 
-const consulta = (parametros) => {
-  const search = new URLSearchParams();
+const parametrosLimpios = (parametros) => {
+  const resultado = {};
   Object.entries(parametros).forEach(([clave, valor]) => {
-    if (valor !== undefined && valor !== null && valor !== '') search.set(clave, valor);
+    if (valor !== undefined && valor !== null && valor !== '') resultado[clave] = valor;
   });
-  const texto = search.toString();
-  return texto ? `?${texto}` : '';
+  return resultado;
 };
 
-export const crear = (datos) => apiFetch('/pedidos', { method: 'POST', body: datos });
+export const crear = async (datos) => {
+  const response = await api.post('/pedidos', toCrearPedidoRequestDto(datos));
+  return {
+    mensaje: response.data.mensaje,
+    pedido: toPedidoResponseDto(response.data.pedido),
+  };
+};
 
-export const listar = (parametros = {}) => apiFetch(`/pedidos${consulta(parametros)}`);
+export const listar = async (parametros = {}) => {
+  const response = await api.get('/pedidos', {
+    params: parametrosLimpios({
+      estado: parametros.estado,
+      pagina: parametros.pagina,
+      limite: parametros.limite,
+    }),
+  });
+  return {
+    pedidos: (response.data.pedidos || []).map(toPedidoResponseDto),
+    paginacion: response.data.paginacion,
+  };
+};
 
-export const obtener = (id) => apiFetch(`/pedidos/${id}`);
+export const obtener = async (id) => {
+  const response = await api.get(`/pedidos/${id}`);
+  return {
+    pedido: toPedidoResponseDto(response.data.pedido),
+  };
+};
 
-export const cambiarEstado = (id, estado, observacion = '') =>
-  apiFetch(`/pedidos/${id}/estado`, { method: 'PATCH', body: { estado, observacion } });
+export const cambiarEstado = async (id, estado, observacion = '') => {
+  const response = await api.patch(`/pedidos/${id}/estado`, { estado, observacion });
+  return {
+    mensaje: response.data.mensaje,
+    pedido: toPedidoResponseDto(response.data.pedido),
+  };
+};

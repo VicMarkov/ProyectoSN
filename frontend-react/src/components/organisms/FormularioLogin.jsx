@@ -12,10 +12,12 @@ function FormularioLogin({
   valores,
   errores,
   errorGeneral,
+  mensajeExito,
   cargando,
   onChange,
   onBlur,
   onSubmit,
+  onRegistro,
 }) {
   return (
     <Form noValidate onSubmit={onSubmit}>
@@ -23,6 +25,7 @@ function FormularioLogin({
       <p className="text-muted mb-4">Accede a tu cuenta de Sonido Vivo.</p>
 
       {errorGeneral && <Alert variant="danger">{errorGeneral}</Alert>}
+      {mensajeExito && <Alert variant="success">{mensajeExito}</Alert>}
 
       <CampoFormulario
         id="login-email"
@@ -66,7 +69,14 @@ function FormularioLogin({
       />
 
       <p className="text-center text-muted mt-4 mb-0 small">
-        ¿Aún no tienes cuenta? <a href="#registro">Regístrate</a>
+        ¿Aún no tienes cuenta?{' '}
+        {onRegistro ? (
+          <button type="button" className="btn btn-link p-0 align-baseline" onClick={onRegistro}>
+            Regístrate
+          </button>
+        ) : (
+          <a href="#registro">Regístrate</a>
+        )}
       </p>
     </Form>
   );

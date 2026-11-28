@@ -4,7 +4,16 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Login from './Login';
 import { conProveedores, CLAVE_SESION, SondaRuta } from '../test/helpers';
-import { CLAVE_TOKEN } from '../services/api';
+
+vi.mock('../services/api', async () => {
+  const actual = await vi.importActual('../services/api');
+  return {
+    ...actual,
+    api: { post: vi.fn(), get: vi.fn() },
+  };
+});
+
+import { api, CLAVE_TOKEN, ApiError } from '../services/api';
 
 function renderLogin() {
   conProveedores(
@@ -16,19 +25,9 @@ function renderLogin() {
   );
 }
 
-function mockFetch(respuesta) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => ({
-      ok: respuesta.ok,
-      status: respuesta.status,
-      text: async () => JSON.stringify(respuesta.body),
-    }))
-  );
-}
-
 beforeEach(() => {
   localStorage.clear();
+  vi.clearAllMocks();
 });
 
 afterEach(() => {
@@ -59,7 +58,7 @@ describe('Login', () => {
   });
 
   it('rechaza credenciales incorrectas con el mensaje de error', async () => {
-    mockFetch({ ok: false, status: 401, body: { error: 'Correo electrónico o contraseña incorrectos.' } });
+    api.post.mockRejectedValue(new ApiError('Correo electrónico o contraseña incorrectos.', 401));
     const usuario = userEvent.setup();
     renderLogin();
 
@@ -73,10 +72,8 @@ describe('Login', () => {
   });
 
   it('ingresa con las credenciales de prueba, guarda la sesión y navega al inicio', async () => {
-    mockFetch({
-      ok: true,
-      status: 200,
-      body: {
+    api.post.mockResolvedValue({
+      data: {
         token: 'token-de-prueba',
         usuario: { id: 3, nombre: 'Cliente Demo', email: 'demo@sonidovivo.cl', rol: 'Cliente' },
       },
