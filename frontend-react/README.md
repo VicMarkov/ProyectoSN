@@ -196,3 +196,11 @@ El frontend consume la API REST de Sonido Vivo mediante src/services/.
 - Sesion persistente en localStorage (sonidovivo_sesion y sonidovivo_token).
 - Flujos integrados: login, registro, catalogo, checkout/pedidos, mis pedidos, detalle y administracion.
 - Despliegue: build estatico servido por nginx en http://52.205.148.200, con proxy /api al backend Node en 127.0.0.1:3000.
+
+## Integracion con Axios y DTO
+
+- Las llamadas HTTP usan Axios mediante src/services/api.js.
+- Existe una instancia compartida con aseURL, 	imeout e interceptores de token y errores.
+- Los DTO viven en src/dto/ y normalizan datos de entrada y salida.
+- El registro se realiza desde la ventana de login mediante enlace a /registro.
+- Despues de crear la cuenta, la pagina se recarga y el usuario inicia sesion manualmente.
