@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import {
   Container,
   Table,
@@ -34,6 +34,7 @@ function AdminProductos() {
     stockMinimo: '',
     idCategoria: '',
     idMarca: '',
+    destacado: false,
   });
   const [ajuste, setAjuste] = useState({ tipo: 'ENTRADA', cantidad: 1, motivo: '' });
   const [guardando, setGuardando] = useState(false);
@@ -77,6 +78,7 @@ function AdminProductos() {
       stockMinimo: '3',
       idCategoria: categorias[0]?.id || '',
       idMarca: marcas[0]?.id || '',
+      destacado: false,
     });
     setModal({ abierto: true, producto: null });
   }
@@ -92,6 +94,7 @@ function AdminProductos() {
       stockMinimo: producto.stockMinimo,
       idCategoria: producto.idCategoria,
       idMarca: producto.idMarca,
+      destacado: Boolean(producto.destacado),
     });
     setModal({ abierto: true, producto });
   }
@@ -110,6 +113,7 @@ function AdminProductos() {
       stockMinimo: Number(form.stockMinimo),
       idCategoria: Number(form.idCategoria),
       idMarca: Number(form.idMarca),
+      destacado: Boolean(form.destacado),
     };
     try {
       if (modal.producto) {
@@ -336,6 +340,14 @@ function AdminProductos() {
                     ))}
                   </Form.Select>
                 </Form.Group>
+                <Form.Group className="mb-3">
+                  <Form.Check
+                    type="checkbox"
+                    label="Mostrar en productos destacados de la portada"
+                    checked={Boolean(form.destacado)}
+                    onChange={(e) => setForm({ ...form, destacado: e.target.checked })}
+                  />
+                </Form.Group>
               </Modal.Body>
               <Modal.Footer>
                 <Button variant="secondary" onClick={() => setModal({ abierto: false, producto: null })}>
@@ -403,3 +415,4 @@ function AdminProductos() {
 }
 
 export default AdminProductos;
+

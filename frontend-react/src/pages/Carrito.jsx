@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Container, Row, Col, Alert, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import PlantillaSitio from '../components/templates/PlantillaSitio';
@@ -7,7 +7,6 @@ import ResumenCarrito from '../components/organisms/ResumenCarrito';
 import FormularioCheckout from '../components/organisms/FormularioCheckout';
 import { useCart } from '../context/CarritoContext';
 import { useSesion } from '../context/SesionContext';
-import * as productosService from '../services/productos';
 import * as pedidosService from '../services/pedidos';
 import { ApiError, leerToken } from '../services/api';
 import { useTituloPagina } from '../hooks/useTituloPagina';
@@ -27,6 +26,7 @@ function Carrito() {
   const [confirmacion, setConfirmacion] = useState('');
   const [errorPedido, setErrorPedido] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [idPedidoCreado, setIdPedidoCreado] = useState(null);
   const { sesion } = useSesion();
 
   const despacho = entrega === 'despacho' ? COSTO_DESPACHO : 0;
@@ -43,27 +43,24 @@ function Carrito() {
 
   async function manejarEnvio(datos) {
     setErrorPedido('');
-    const token = leerToken();
 
-    if (!token) {
-      const numeroPedido = 'SV-' + Math.floor(100000 + Math.random() * 900000);
-      setConfirmacion(
-        `Pedido ${numeroPedido} confirmado a nombre de ${datos.nombre}. Te avisaremos por correo (${datos.email}) el estado de preparación y despacho.`
-      );
-      vaciarCarrito();
+    if (!sesion || !leerToken()) {
+      setErrorPedido('Debes iniciar sesión para confirmar el pedido.');
+      navigate('/login', { state: { desde: '/carrito' } });
       return;
     }
 
     setEnviando(true);
     try {
-      const { productos } = await productosService.listar({ limite: 100 });
-      const porSku = new Map(productos.map((producto) => [producto.sku, producto.id]));
       const itemsPedido = items
-        .map((item) => ({ idProducto: porSku.get(item.codigo), cantidad: item.cantidad }))
-        .filter((item) => item.idProducto);
+        .map((item) => ({ idProducto: item.producto?.id, cantidad: item.cantidad }))
+        .filter((item) => Number.isInteger(item.idProducto));
 
-      if (itemsPedido.length === 0) {
-        throw new ApiError('No se pudieron asociar los productos del carrito.', 400);
+      if (itemsPedido.length === 0 || itemsPedido.length !== items.length) {
+        throw new ApiError(
+          'El carrito contiene productos que ya no están disponibles. Vuelve a agregarlos desde el catálogo.',
+          400
+        );
       }
 
       const respuesta = await pedidosService.crear({
@@ -75,6 +72,7 @@ function Carrito() {
         direccionDespacho: entrega === 'despacho' ? datos.direccion : undefined,
       });
 
+      setIdPedidoCreado(respuesta.pedido.id);
       setConfirmacion(
         `Pedido ${respuesta.pedido.numeroPedido} confirmado a nombre de ${datos.nombre}. Te avisaremos por correo (${datos.email}) el estado de preparación y despacho.`
       );
@@ -95,6 +93,13 @@ function Carrito() {
           {confirmacion && (
             <Alert variant="success" onClose={() => setConfirmacion('')} dismissible>
               {confirmacion}
+              {idPedidoCreado && (
+                <div className="mt-2">
+                  <Button size="sm" onClick={() => navigate(`/pedidos/${idPedidoCreado}`)}>
+                    Ver seguimiento del pedido
+                  </Button>
+                </div>
+              )}
             </Alert>
           )}
 
@@ -132,12 +137,24 @@ function Carrito() {
 
                 <section className="datos-entrega mt-5">
                   <h2>Datos de despacho o retiro</h2>
-                  <FormularioCheckout
-                    entrega={entrega}
-                    onEntregaChange={setEntrega}
-                    carritoVacio={carritoVacio}
-                    onEnviar={manejarEnvio}
-                  />
+                  {!sesion ? (
+                    <Alert variant="warning">
+                      Para confirmar el pedido necesitas una cuenta. El carrito se conserva en este
+                      navegador, pero el pedido se registra en la base de datos con tu usuario.
+                      <div className="mt-2">
+                        <Button size="sm" onClick={() => navigate('/login', { state: { desde: '/carrito' } })}>
+                          Iniciar sesión
+                        </Button>
+                      </div>
+                    </Alert>
+                  ) : (
+                    <FormularioCheckout
+                      entrega={entrega}
+                      onEntregaChange={setEntrega}
+                      carritoVacio={carritoVacio}
+                      onEnviar={manejarEnvio}
+                    />
+                  )}
                 </section>
               </Col>
 
@@ -158,3 +175,4 @@ function Carrito() {
 }
 
 export default Carrito;
+

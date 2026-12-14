@@ -12,9 +12,9 @@ entre páginas, formularios con validación y hooks propios.
 
 El backend del proyecto está en un repositorio aparte:
 **<https://github.com/VicMarkov/ProyectoSN_Backend>** (API REST Node.js +
-Express + PostgreSQL; login con JWT, catálogo y ajuste de stock, con Swagger
-en `/api/docs`). Este frontend **aún no lo consume**: la integración mediante
-`src/services/` es el siguiente paso.
+Express + PostgreSQL; auth JWT, catálogo, pedidos, categorías y reportes, con
+Swagger en `/api/docs`). Este frontend lo consume mediante `src/services/`
+(Axios) usando `VITE_API_URL` (por defecto `http://localhost:3000/api`).
 
 ## Cómo ejecutar
 
@@ -23,28 +23,34 @@ npm install
 npm run dev
 ```
 
-Login de prueba (la sesión todavía se simula en `src/pages/Login.jsx`; las
-mismas cuentas sirven para probar la API del backend):
-- Correo: `demo@sonidovivo.cl`
+Login de prueba (autenticación contra la API del backend con JWT):
+- Correo: `demo@sonidovivo.cl` (también `vendedor@sonidovivo.cl` y `admin@sonidovivo.cl`)
 - Contraseña: `demo123`
 
 Pruebas unitarias (Vitest, Guía 15):
 
 ```bash
-npm test          # en modo watch (re-ejecuta al guardar)
-npm run test:run  # ejecuta todo una vez y termina
-npm run test:cov  # lo mismo, más el reporte de cobertura en coverage/
+npm test                 # en modo watch (re-ejecuta al guardar)
+npm run test:run         # suite normal una vez (el caso intencional queda excluido)
+npm run test:cov         # lo mismo, más el reporte de cobertura en coverage/
+npm run test:intencional # ejecuta solo el caso que falla a propósito (código 1)
 ```
 
 ## Mapa de rutas (`src/App.jsx`)
 
 | Dirección | Página | Qué muestra |
 |---|---|---|
-| `/` | `Inicio` | Presentación, destacados, video, ubicación |
+| `/` | `Inicio` | Presentación, destacados desde la API, video y ubicación |
 | `/catalogo` | `Catalogo` | Catálogo con filtro por categoría y buscador |
-| `/carrito` | `Carrito` | Carrito, resumen y formulario de despacho/retiro |
+| `/producto/:id` | `ProductoDetalle` | Ficha del producto y agregar al carrito |
+| `/carrito` | `Carrito` | Carrito, resumen y checkout (requiere sesión) |
 | `/contacto` | `Contacto` | Formulario de consulta validado |
-| `/login` | `Login` | Inicio de sesión |
+| `/login` | `Login` | Inicio de sesión contra la API |
+| `/registro` | `Registro` | Creación de cuenta |
+| `/perfil` | `Perfil` | Datos del usuario y cambio de contraseña |
+| `/mis-pedidos`, `/pedidos/:id` | `MisPedidos`, `DetallePedido` | Historial y seguimiento del pedido |
+| `/nosotros`, `/blog`, `/blog/:slug` | `Nosotros`, `Blog`, `BlogDetalle` | Contenido informativo |
+| `/admin`, `/admin/productos`, `/admin/categorias`, `/admin/reportes` | Panel de administración | Gestión y reportes (Admin/Vendedor) |
 | cualquier otra | `NoEncontrada` | Aviso 404 y botón al catálogo |
 
 `BrowserRouter` y `Routes` viven solo en `App.jsx`; `main.jsx` solo monta la
@@ -97,8 +103,8 @@ del router.
 - `src/context/CarritoContext.jsx` → hook `useCart()`: agregar, actualizar
   cantidad, quitar, vaciar, totales y persistencia en `localStorage`.
 - `src/context/SesionContext.jsx` → hook `useSesion()`: `iniciarSesion`,
-  `cerrarSesion` y la sesión simulada en `localStorage` (se muestra en el
-  navbar con un botón de "Cerrar sesión").
+  `cerrarSesion` y `actualizarSesion`; guarda el usuario y el token JWT en
+  `localStorage` (el navbar muestra el acceso según el rol).
 
 ## Pruebas unitarias (Guía 15)
 
@@ -123,15 +129,15 @@ del router.
 | Moléculas (3) | `molecules/*.test.jsx` | Campo con error/ayuda, tarjeta de producto (stock, agregado ✓) y línea del carrito |
 | Organismos (6) | `organisms/*.test.jsx` | Login, contacto, checkout (dirección solo con despacho, RUT formateado), resumen, navbar y footer |
 | Templates (2) | `templates/*.test.jsx` | Plantilla del sitio con navegación real y layout de login |
-| Páginas (6) + App | `pages/*.test.jsx`, `App.test.jsx` | Filtros del catálogo, carrito completo, confirmaciones, login simulado y mapa de rutas completo |
+| Páginas + App | `pages/*.test.jsx`, `App.test.jsx` | Filtros del catálogo, carrito (sesión y checkout real), confirmaciones, login y mapa de rutas |
 
-**Total: 28 suites, 138 casos.** No se testean `main.jsx` (solo monta el
-árbol), `data/productos.js` (datos) ni los propios helpers.
+**Total: 28 suites, 139 casos** en la suite normal. No se testean `main.jsx`
+(solo monta el árbol), los datos de `data/` ni los propios helpers.
 
 ### El caso que falla a propósito (requerido por la rúbrica)
 
-`src/utils/validaciones.test.js` contiene **un único caso con error
-intencional**, marcado con `[A PROPÓSITO]`:
+`src/utils/validaciones.intencional.test.js` contiene **un único caso con
+error intencional**, marcado con `[A PROPÓSITO]`:
 
 ```js
 it('[A PROPÓSITO] considera inválido el RUT 12.345.678-5', () => {
@@ -141,10 +147,12 @@ it('[A PROPÓSITO] considera inválido el RUT 12.345.678-5', () => {
 
 Por eso:
 
-- `npm run test:run` y `npm run test:cov` terminan con **137 pasando y 1
-  fallando (código de salida 1)**: es el comportamiento esperado.
+- La suite normal (`npm run test:run`) lo excluye y termina en verde.
+- `npm run test:intencional` lo ejecuta con una configuración aislada
+  (`vitest.intencional.config.js`) y termina con **1 fallo y código de salida
+  1**: es el comportamiento esperado.
 - **No corregir ese expect**: la rúbrica del Parcial 2 exige demostrar que
-  Vitest detecta un error. Los otros 137 casos deben seguir en verde.
+  Vitest detecta un error.
 
 ### Cobertura
 
@@ -164,8 +172,9 @@ documento de cobertura de la Guía 15.
 ## Verificación
 
 - `npm run build` compila sin errores.
-- `npm run test:run`: 137 pruebas en verde y 1 fallando (la intencional).
-- `npm run dev` + revisión manual de las 6 rutas.
+- `npm run test:run`: 28 suites / 139 pruebas en verde.
+- `npm run test:intencional`: 1 fallo intencional con código de salida 1.
+- `npm run dev` + revisión manual de las rutas principales y del panel admin.
 - Flujo completo probado en navegador headless (Edge): navegación sin
   recarga, agregar al carrito, contador del navbar, errores y confirmación
   de checkout, formulario de contacto, login con sesión persistente y 404.
@@ -177,15 +186,13 @@ documento de cobertura de la Guía 15.
 - **Video de `Inicio`**: `<video>` apunta a `/img/video/recorrido-tienda.mp4`,
   que todavía no existe (video corto grabado por el equipo, nombre igual).
 - **Datos de contacto**: correo, teléfono y mapa son de ejemplo.
-- **Backend**: el login (`setTimeout`) y la confirmación de pedidos siguen
-  simulados; se reemplazarán por `fetch`/`axios` contra Spring Boot en el
-  Parcial 2.
+- **Backend**: login, registro, catálogo, destacados, checkout, pedidos,
+  perfil, categorías y reportes ya usan la API REST real.
 
 ## Próximos pasos
 
-- Parámetros en la ruta con `useParams` (`/categoria/:nombre`,
-  `/producto/:id`) y página de detalle de producto.
-- Migrar el sitio a API REST (Spring Boot + MySQL).
+- Agregar pruebas de las páginas nuevas (perfil, detalle, blog, admin).
+- Renovar las capturas responsivas con el estado actual del sitio.
 
 ## Integracion con backend (EP3)
 
@@ -200,7 +207,7 @@ El frontend consume la API REST de Sonido Vivo mediante src/services/.
 ## Integracion con Axios y DTO
 
 - Las llamadas HTTP usan Axios mediante src/services/api.js.
-- Existe una instancia compartida con aseURL, 	imeout e interceptores de token y errores.
+- Existe una instancia compartida con baseURL, timeout e interceptores de token y errores.
 - Los DTO viven en src/dto/ y normalizan datos de entrada y salida.
 - El registro se realiza desde la ventana de login mediante enlace a /registro.
 - Despues de crear la cuenta, la pagina se recarga y el usuario inicia sesion manualmente.

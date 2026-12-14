@@ -9,6 +9,7 @@ export function toCrearProductoRequestDto(formulario) {
     stockMinimo: Number(formulario.stockMinimo),
     idCategoria: Number(formulario.idCategoria),
     idMarca: Number(formulario.idMarca),
+    destacado: Boolean(formulario.destacado),
   };
 }
 
@@ -32,6 +33,7 @@ export function toProductoResponseDto(producto) {
     categoria: producto.categoria,
     marca: producto.marca,
     activo: producto.activo,
+    destacado: Boolean(producto.destacado),
     fechaCreacion: producto.fechaCreacion,
     fechaActualizacion: producto.fechaActualizacion,
   };

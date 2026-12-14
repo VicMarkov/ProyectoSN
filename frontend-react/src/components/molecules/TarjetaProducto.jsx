@@ -32,6 +32,11 @@ function TarjetaProducto({ producto, onAgregar, agregado = false }) {
         <p className="producto-desc">{producto.descripcion}</p>
         <span className="producto-precio">{formatoCLP(producto.precio)}</span>
         <span className="producto-stock">Stock disponible: {producto.stock} unidades</span>
+        {producto.id && (
+          <a className="mt-2" href={`/productos/${producto.id}`}>
+            Ver detalle
+          </a>
+        )}
       </Card.Body>
 
       <Card.Footer className="producto-footer">

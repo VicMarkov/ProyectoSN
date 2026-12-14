@@ -80,7 +80,9 @@ function Catalogo() {
   }, [productos, categoria, termino]);
 
   function manejarAgregar(codigo) {
-    agregarProducto(codigo, 1);
+    const producto = productos.find((item) => item.codigo === codigo);
+    if (!producto) return;
+    agregarProducto(producto, 1);
     setAgregado(codigo);
     clearTimeout(reloj.current);
     reloj.current = setTimeout(() => setAgregado(null), 1200);

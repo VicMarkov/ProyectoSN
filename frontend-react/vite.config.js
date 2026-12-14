@@ -13,6 +13,7 @@ export default defineConfig({
     // Permite describe/it/expect/vi sin importarlos en cada archivo.
     globals: true,
     setupFiles: './src/setupTests.js',
+    exclude: ['**/node_modules/**', '**/dist/**', '**/*.intencional.test.*'],
     coverage: {
       provider: 'v8',
       // Sin esto, Vitest no escribe el reporte cuando hay un test fallando

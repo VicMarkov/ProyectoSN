@@ -1,11 +1,3 @@
-// CarritoContext.jsx
-// Caja compartida del carrito (useContext). Centraliza el estado que antes
-// vivía repartido en localStorage + window.SonidoVivoCarrito en la versión
-// HTML: así el contador del navbar, el catálogo y la página de carrito
-// ven siempre lo mismo, sin importar desde dónde se modifique.
-//
-// El provider va FUERA del router (en main.jsx), para que el carrito se
-// mantenga al navegar entre páginas y solo se pierda al recargar.
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { PRODUCTOS } from '../data/productos';
 
@@ -13,10 +5,61 @@ const CLAVE_CARRITO = 'sonidovivo_carrito';
 
 const CarritoContexto = createContext(null);
 
+function normalizarProducto(entrada) {
+  if (!entrada) return null;
+
+  if (typeof entrada === 'string') {
+    const guardado = PRODUCTOS.find((producto) => producto.codigo === entrada);
+    if (!guardado) return null;
+    return {
+      ...guardado,
+      id: guardado.id ?? null,
+      sku: guardado.sku || guardado.codigo,
+      codigo: guardado.codigo,
+    };
+  }
+
+  const codigo = entrada.codigo || entrada.sku;
+  if (!codigo) return null;
+
+  return {
+    id: entrada.id ?? null,
+    codigo,
+    sku: entrada.sku || codigo,
+    nombre: entrada.nombre,
+    categoria: entrada.categoria,
+    marca: entrada.marca,
+    modelo: entrada.modelo,
+    descripcion: entrada.descripcion,
+    precio: Number(entrada.precio),
+    stock: Number(entrada.stock),
+    destacado: Boolean(entrada.destacado),
+  };
+}
+
+function hidratarItem(item) {
+  if (!item) return null;
+
+  let entrada = item.producto || item;
+  if (!entrada.nombre && item.codigo) {
+    const guardado = PRODUCTOS.find((producto) => producto.codigo === item.codigo);
+    if (!guardado) return null;
+    entrada = { ...guardado, cantidad: item.cantidad };
+  }
+
+  const producto = normalizarProducto(entrada);
+  if (!producto) return null;
+  const cantidad = Math.max(1, Math.min(Number(item.cantidad) || 1, Math.max(1, producto.stock)));
+  return { codigo: producto.codigo, cantidad, producto };
+}
+
 function leerCarritoGuardado() {
   try {
     const datos = localStorage.getItem(CLAVE_CARRITO);
-    return datos ? JSON.parse(datos) : [];
+    if (!datos) return [];
+    const guardados = JSON.parse(datos);
+    if (!Array.isArray(guardados)) return [];
+    return guardados.map(hidratarItem).filter(Boolean);
   } catch (error) {
     console.warn('No se pudo leer el carrito guardado:', error);
     return [];
@@ -26,39 +69,55 @@ function leerCarritoGuardado() {
 export function CarritoProvider({ children }) {
   const [items, setItems] = useState(leerCarritoGuardado);
 
-  // Persiste el carrito en localStorage cada vez que cambia.
   useEffect(() => {
     localStorage.setItem(CLAVE_CARRITO, JSON.stringify(items));
   }, [items]);
 
   function productoDe(codigo) {
-    return PRODUCTOS.find((p) => p.codigo === codigo);
+    const item = items.find((linea) => linea.codigo === codigo);
+    if (item) return item.producto;
+    const guardado = PRODUCTOS.find((producto) => producto.codigo === codigo);
+    return guardado ? normalizarProducto(guardado) : undefined;
   }
 
-  function agregarProducto(codigo, cantidad = 1) {
-    const producto = productoDe(codigo);
-    if (!producto || producto.stock === 0) return;
+  function agregarProducto(entrada, cantidad = 1) {
+    const producto = normalizarProducto(entrada);
+    if (!producto || producto.stock <= 0) return;
+
+    const cantidadValida = Math.max(1, Number(cantidad) || 1);
 
     setItems((anteriores) => {
-      const existente = anteriores.find((item) => item.codigo === codigo);
+      const existente = anteriores.find((item) => item.codigo === producto.codigo);
       if (existente) {
         return anteriores.map((item) =>
-          item.codigo === codigo
-            ? { ...item, cantidad: Math.min(item.cantidad + cantidad, producto.stock) }
+          item.codigo === producto.codigo
+            ? {
+                ...item,
+                producto,
+                cantidad: Math.min(item.cantidad + cantidadValida, producto.stock),
+              }
             : item
         );
       }
-      return [...anteriores, { codigo, cantidad: Math.min(cantidad, producto.stock) }];
+      return [
+        ...anteriores,
+        {
+          codigo: producto.codigo,
+          cantidad: Math.min(cantidadValida, producto.stock),
+          producto,
+        },
+      ];
     });
   }
 
   function actualizarCantidad(codigo, cantidad) {
-    const producto = productoDe(codigo);
-    const limite = producto ? producto.stock : cantidad;
-    const nueva = Math.max(1, Math.min(cantidad, limite));
-
     setItems((anteriores) =>
-      anteriores.map((item) => (item.codigo === codigo ? { ...item, cantidad: nueva } : item))
+      anteriores.map((item) => {
+        if (item.codigo !== codigo) return item;
+        const limite = Math.max(1, item.producto.stock);
+        const nueva = Math.max(1, Math.min(Number(cantidad) || 1, limite));
+        return { ...item, cantidad: nueva };
+      })
     );
   }
 
@@ -70,17 +129,12 @@ export function CarritoProvider({ children }) {
     setItems([]);
   }
 
-  // Subtotal y cantidad de productos, memorizados para no recalcular en
-  // cada render de los componentes que no cambiaron.
   const totales = useMemo(() => {
     let subtotal = 0;
     let cantidadItems = 0;
     items.forEach((item) => {
-      const producto = productoDe(item.codigo);
-      if (producto) {
-        subtotal += producto.precio * item.cantidad;
-        cantidadItems += item.cantidad;
-      }
+      subtotal += item.producto.precio * item.cantidad;
+      cantidadItems += item.cantidad;
     });
     return { subtotal, cantidadItems };
   }, [items]);
@@ -98,7 +152,6 @@ export function CarritoProvider({ children }) {
   return <CarritoContexto.Provider value={valor}>{children}</CarritoContexto.Provider>;
 }
 
-// Hook propio del proyecto: "abre la caja" del carrito.
 export function useCart() {
   const contexto = useContext(CarritoContexto);
   if (!contexto) {

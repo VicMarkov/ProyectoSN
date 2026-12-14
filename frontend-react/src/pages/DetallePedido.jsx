@@ -110,6 +110,12 @@ function DetallePedido() {
                           <strong>Dirección:</strong> {pedido.direccionDespacho}
                         </p>
                       )}
+                      {pedido.codigoSeguimiento && (
+                        <p>
+                          <strong>Código de seguimiento:</strong>{' '}
+                          <Badge bg="dark">{pedido.codigoSeguimiento}</Badge>
+                        </p>
+                      )}
                       <p>
                         <strong>Subtotal:</strong> ${pedido.subtotal.toLocaleString('es-CL')}
                       </p>

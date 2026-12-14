@@ -24,6 +24,7 @@ export const listar = async (parametros = {}) => {
   const response = await api.get('/pedidos', {
     params: parametrosLimpios({
       estado: parametros.estado,
+      idUsuario: parametros.idUsuario,
       pagina: parametros.pagina,
       limite: parametros.limite,
     }),

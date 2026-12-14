@@ -2,9 +2,8 @@
 // Es el archivo que más fácil de probar del proyecto: recibe un valor y
 // devuelve un mensaje, sin tocar el DOM ni el estado.
 //
-// IMPORTANTE (rúbrica Parcial 2): este archivo contiene el ÚNICO caso del
-// proyecto que falla a propósito, para demostrar que Vitest detecta un
-// error. Está marcado con [A PROPÓSITO] y NO debe corregirse.
+// El caso que falla a propósito para la rúbrica del Parcial 2 vive en
+// validaciones.intencional.test.js y se ejecuta con `npm run test:intencional`.
 import { describe, it, expect } from 'vitest';
 import {
   rutValido,
@@ -30,14 +29,6 @@ describe('rutValido', () => {
     expect(rutValido('1')).toBe(false);
   });
 
-  // ---------------------------------------------------------------
-  // CASO CON ERROR A PROPÓSITO — exigido por la rúbrica del Parcial 2.
-  // Debe seguir FALLANDO: así se comprueba en la captura que Vitest
-  // detecta errores. No corregir este expect.
-  // ---------------------------------------------------------------
-  it('[A PROPÓSITO] considera inválido el RUT 12.345.678-5', () => {
-    expect(rutValido('12.345.678-5')).toBe(false); // en realidad es true → falla
-  });
 });
 
 describe('formatoRut', () => {

@@ -17,6 +17,7 @@ export function toPedidoResponseDto(pedido) {
   return {
     id: Number(pedido.id),
     numeroPedido: pedido.numeroPedido,
+    codigoSeguimiento: pedido.codigoSeguimiento ?? null,
     idUsuario: Number(pedido.idUsuario),
     cliente: pedido.cliente,
     clienteEmail: pedido.clienteEmail,

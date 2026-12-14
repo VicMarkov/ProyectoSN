@@ -25,3 +25,22 @@ export const obtenerSesion = async () => {
     usuario: toUsuarioResponseDto(response.data.usuario),
   };
 };
+
+export const actualizarPerfil = async (datos) => {
+  const response = await api.put('/auth/me', {
+    nombre: String(datos.nombre || '').trim(),
+    email: String(datos.email || '').trim(),
+    telefono: datos.telefono ? String(datos.telefono).trim() : undefined,
+  });
+  return {
+    usuario: toUsuarioResponseDto(response.data.usuario),
+    token: response.data.token,
+    expiraEn: response.data.expiraEn,
+    mensaje: response.data.mensaje,
+  };
+};
+
+export const cambiarPassword = async ({ passwordActual, passwordNueva }) => {
+  const response = await api.patch('/auth/me/password', { passwordActual, passwordNueva });
+  return response.data;
+};

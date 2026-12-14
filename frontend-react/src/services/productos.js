@@ -55,6 +55,20 @@ export const listarCategorias = async () => {
   return response.data.categorias;
 };
 
+export const listarDestacados = async (limite = 6) => {
+  const response = await api.get('/productos/destacados', { params: { limite } });
+  return {
+    productos: (response.data.productos || []).map(toProductoResponseDto),
+  };
+};
+
+export const listarCriticos = async (limite = 50) => {
+  const response = await api.get('/productos/criticos', { params: { limite } });
+  return {
+    productos: (response.data.productos || []).map(toProductoResponseDto),
+  };
+};
+
 export const listarMarcas = async () => {
   const response = await api.get('/productos/marcas');
   return response.data.marcas;

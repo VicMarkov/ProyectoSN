@@ -1,8 +1,12 @@
-import { Container, Row, Col, Card } from 'react-bootstrap';
+﻿import { useEffect, useState } from 'react';
+import { Container, Row, Col, Card, Badge, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import PlantillaSitio from '../components/templates/PlantillaSitio';
 import Boton from '../components/atoms/Boton';
 import { useTituloPagina } from '../hooks/useTituloPagina';
+import { useCart } from '../context/CarritoContext';
+import * as productosService from '../services/productos';
+import { formatoCLP } from '../utils/formato';
 
 const DESTACADOS = [
   {
@@ -34,6 +38,23 @@ function Inicio() {
   // Hook propio a nivel superior del componente, junto a los demás hooks.
   useTituloPagina('Inicio');
   const navigate = useNavigate();
+  const { agregarProducto } = useCart();
+  const [destacados, setDestacados] = useState([]);
+
+  useEffect(() => {
+    let activo = true;
+    productosService
+      .listarDestacados(6)
+      .then(({ productos }) => {
+        if (activo) setDestacados(productos);
+      })
+      .catch(() => {
+        if (activo) setDestacados([]);
+      });
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   function ir(evento, ruta) {
     evento.preventDefault();
@@ -88,6 +109,53 @@ function Inicio() {
           </Row>
         </Container>
       </section>
+
+      {destacados.length > 0 && (
+        <section className="seccion seccion-alt">
+          <Container>
+            <div className="seccion-intro">
+              <h2>Productos destacados</h2>
+              <p>Una selección del catálogo con stock y precio actualizados desde la API.</p>
+            </div>
+            <Row className="g-4">
+              {destacados.map((producto) => (
+                <Col key={producto.id} xs={12} sm={6} lg={4}>
+                  <Card className="producto-card h-100">
+                    <Card.Body className="d-flex flex-column">
+                      <Badge bg="warning" text="dark" className="producto-tag align-self-start">
+                        Destacado
+                      </Badge>
+                      <span className="producto-categoria">{producto.categoria}</span>
+                      <h3 className="producto-nombre">{producto.nombre}</h3>
+                      <span className="producto-marca">
+                        {producto.marca} {producto.modelo ? `· ${producto.modelo}` : ''}
+                      </span>
+                      <span className="producto-precio">{formatoCLP(producto.precio)}</span>
+                      <span className="producto-stock">Stock: {producto.stock} unidades</span>
+                    </Card.Body>
+                    <Card.Footer className="producto-footer d-flex gap-2">
+                      <Button
+                        variant="outline-primary"
+                        size="sm"
+                        onClick={() => navigate(`/productos/${producto.id}`)}
+                      >
+                        Ver detalle
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={producto.stock <= 0}
+                        onClick={() => agregarProducto(producto, 1)}
+                      >
+                        Agregar
+                      </Button>
+                    </Card.Footer>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          </Container>
+        </section>
+      )}
 
       <section className="seccion">
         <Container>
@@ -172,3 +240,4 @@ function Inicio() {
 }
 
 export default Inicio;
+

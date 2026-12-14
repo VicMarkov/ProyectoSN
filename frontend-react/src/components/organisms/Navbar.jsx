@@ -1,4 +1,4 @@
-import { Navbar as BootstrapNavbar, Nav, Container, Badge, Button } from 'react-bootstrap';
+﻿import { Navbar as BootstrapNavbar, Nav, Container, Badge, Button } from 'react-bootstrap';
 import { useCart } from '../../context/CarritoContext';
 import { useSesion } from '../../context/SesionContext';
 
@@ -10,7 +10,8 @@ const ENLACES = [
   { ruta: '/', texto: 'Inicio' },
   { ruta: '/catalogo', texto: 'Catálogo' },
   { ruta: '/carrito', texto: 'Carrito' },
-  { ruta: '/mis-pedidos', texto: 'Mis pedidos' },
+  { ruta: '/nosotros', texto: 'Nosotros' },
+  { ruta: '/blog', texto: 'Blog' },
   { ruta: '/contacto', texto: 'Contacto' },
 ];
 
@@ -19,6 +20,10 @@ function Navbar({ onNavegar, rutaActual = '/' }) {
   const { sesion, cerrarSesion } = useSesion();
 
   const cantidadItems = items.reduce((acc, item) => acc + item.cantidad, 0);
+  const esPersonal = sesion?.rol === 'Administrador' || sesion?.rol === 'Vendedor';
+  const enlacesVisibles = esPersonal
+    ? ENLACES
+    : [...ENLACES.slice(0, 3), { ruta: '/mis-pedidos', texto: 'Mis pedidos' }, ...ENLACES.slice(3)];
 
   // preventDefault() cancela la recarga que el navegador haría por su cuenta:
   // la dirección cambia y React vuelve a dibujar, sin perder el estado.
@@ -37,7 +42,7 @@ function Navbar({ onNavegar, rutaActual = '/' }) {
         <BootstrapNavbar.Toggle aria-controls="menu-principal" />
         <BootstrapNavbar.Collapse id="menu-principal">
           <Nav className="me-auto">
-            {ENLACES.map((enlace) => (
+            {enlacesVisibles.map((enlace) => (
               <Nav.Link
                 key={enlace.ruta}
                 href={enlace.ruta}
@@ -54,10 +59,10 @@ function Navbar({ onNavegar, rutaActual = '/' }) {
             ))}
           </Nav>
 
-          {sesion?.rol === 'Administrador' && (
+          {esPersonal && (
             <Nav className="me-3">
-              <Nav.Link href="/admin/usuarios" active={rutaActual === '/admin/usuarios'} onClick={(e) => ir(e, '/admin/usuarios')}>
-                Usuarios
+              <Nav.Link href="/admin" active={rutaActual === '/admin'} onClick={(e) => ir(e, '/admin')}>
+                Panel
               </Nav.Link>
               <Nav.Link href="/admin/productos" active={rutaActual === '/admin/productos'} onClick={(e) => ir(e, '/admin/productos')}>
                 Productos
@@ -65,12 +70,28 @@ function Navbar({ onNavegar, rutaActual = '/' }) {
               <Nav.Link href="/admin/pedidos" active={rutaActual === '/admin/pedidos'} onClick={(e) => ir(e, '/admin/pedidos')}>
                 Pedidos
               </Nav.Link>
+              {sesion?.rol === 'Administrador' && (
+                <>
+                  <Nav.Link href="/admin/categorias" active={rutaActual === '/admin/categorias'} onClick={(e) => ir(e, '/admin/categorias')}>
+                    Categorías
+                  </Nav.Link>
+                  <Nav.Link href="/admin/usuarios" active={rutaActual === '/admin/usuarios'} onClick={(e) => ir(e, '/admin/usuarios')}>
+                    Usuarios
+                  </Nav.Link>
+                  <Nav.Link href="/admin/reportes" active={rutaActual === '/admin/reportes'} onClick={(e) => ir(e, '/admin/reportes')}>
+                    Reportes
+                  </Nav.Link>
+                </>
+              )}
             </Nav>
           )}
 
           <Nav className="navbar-sesion">
             {sesion ? (
               <>
+                <Nav.Link href="/perfil" active={rutaActual === '/perfil'} onClick={(e) => ir(e, '/perfil')}>
+                  Mi perfil
+                </Nav.Link>
                 <span className="navbar-usuario">{sesion.email}</span>
                 <Button
                   variant="outline-light"
@@ -100,3 +121,4 @@ function Navbar({ onNavegar, rutaActual = '/' }) {
 }
 
 export default Navbar;
+

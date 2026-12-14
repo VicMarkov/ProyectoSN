@@ -87,8 +87,9 @@ describe('Catalogo', () => {
     await usuario.click(screen.getAllByRole('button', { name: 'Agregar al carrito' })[0]);
 
     expect(screen.getByRole('button', { name: 'Agregado ✓' })).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem(CLAVE_CARRITO))).toEqual([
-      { codigo: PRODUCTOS[0].codigo, cantidad: 1 },
-    ]);
+    const guardado = JSON.parse(localStorage.getItem(CLAVE_CARRITO));
+    expect(guardado).toHaveLength(1);
+    expect(guardado[0]).toMatchObject({ codigo: PRODUCTOS[0].codigo, cantidad: 1 });
+    expect(guardado[0].producto).toMatchObject({ id: 1, sku: PRODUCTOS[0].codigo });
   });
 });

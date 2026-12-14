@@ -23,7 +23,20 @@ describe('CarritoContext', () => {
     const { result } = renderCarrito();
     act(() => result.current.agregarProducto('GA001', 2));
     act(() => result.current.agregarProducto('GA001', 1));
-    expect(result.current.items).toEqual([{ codigo: 'GA001', cantidad: 3 }]);
+    expect(result.current.items).toMatchObject([
+      { codigo: 'GA001', cantidad: 3, producto: { codigo: 'GA001', precio: 129990 } },
+    ]);
+  });
+
+  it('expone el producto hidratado que usará el checkout', () => {
+    const { result } = renderCarrito();
+    act(() => result.current.agregarProducto('GA001', 2));
+    expect(result.current.productoDe('GA001')).toMatchObject({
+      codigo: 'GA001',
+      sku: 'GA001',
+      precio: 129990,
+      stock: 8,
+    });
   });
 
   it('no deja que un producto supere su stock', () => {
@@ -86,15 +99,17 @@ describe('CarritoContext', () => {
   it('persiste el carrito en localStorage', () => {
     const { result } = renderCarrito();
     act(() => result.current.agregarProducto('GA001', 2));
-    expect(JSON.parse(localStorage.getItem(CLAVE_CARRITO))).toEqual([
-      { codigo: 'GA001', cantidad: 2 },
+    expect(JSON.parse(localStorage.getItem(CLAVE_CARRITO))).toMatchObject([
+      { codigo: 'GA001', cantidad: 2, producto: { codigo: 'GA001', precio: 129990 } },
     ]);
   });
 
   it('lee un carrito guardado previamente', () => {
     sembrarCarrito([{ codigo: 'GA004', cantidad: 2 }]);
     const { result } = renderCarrito();
-    expect(result.current.items).toEqual([{ codigo: 'GA004', cantidad: 2 }]);
+    expect(result.current.items).toMatchObject([
+      { codigo: 'GA004', cantidad: 2, producto: { codigo: 'GA004', precio: 349990 } },
+    ]);
     expect(result.current.totales.subtotal).toBe(349990 * 2);
   });
 
