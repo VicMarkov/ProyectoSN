@@ -42,7 +42,7 @@ npm run test:intencional # ejecuta solo el caso que falla a propósito (código 
 |---|---|---|
 | `/` | `Inicio` | Presentación, destacados desde la API, video y ubicación |
 | `/catalogo` | `Catalogo` | Catálogo con filtro por categoría y buscador |
-| `/producto/:id` | `ProductoDetalle` | Ficha del producto y agregar al carrito |
+| `/productos/:id` | `ProductoDetalle` | Ficha del producto y agregar al carrito |
 | `/carrito` | `Carrito` | Carrito, resumen y checkout (requiere sesión) |
 | `/contacto` | `Contacto` | Formulario de consulta validado |
 | `/login` | `Login` | Inicio de sesión contra la API |
@@ -50,7 +50,8 @@ npm run test:intencional # ejecuta solo el caso que falla a propósito (código 
 | `/perfil` | `Perfil` | Datos del usuario y cambio de contraseña |
 | `/mis-pedidos`, `/pedidos/:id` | `MisPedidos`, `DetallePedido` | Historial y seguimiento del pedido |
 | `/nosotros`, `/blog`, `/blog/:slug` | `Nosotros`, `Blog`, `BlogDetalle` | Contenido informativo |
-| `/admin`, `/admin/productos`, `/admin/categorias`, `/admin/reportes` | Panel de administración | Gestión y reportes (Admin/Vendedor) |
+| `/admin`, `/admin/productos`, `/admin/pedidos` | Panel, productos y pedidos | Administrador / Vendedor |
+| `/admin/categorias`, `/admin/usuarios`, `/admin/reportes` | Categorías, usuarios y reportes | Administrador |
 | cualquier otra | `NoEncontrada` | Aviso 404 y botón al catálogo |
 
 `BrowserRouter` y `Routes` viven solo en `App.jsx`; `main.jsx` solo monta la
